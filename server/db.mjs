@@ -7,6 +7,7 @@
  * at it.
  */
 import { mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
@@ -16,6 +17,19 @@ import { FILMS, SESSION_TEMPLATE, ROLLING_DAYS } from './seed.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_PATH = path.join(HERE, 'data', 'cinema.db')
+
+/**
+ * Where the database file lives by default.
+ *
+ * Locally it sits next to the server (`server/data/cinema.db`). On a
+ * serverless host (Vercel) the project directory is read-only, so the only
+ * writable spot is the instance's `/tmp` — the demo deployment keeps its
+ * programme and bookings there, knowing they reset when the instance recycles.
+ */
+function defaultDbPath() {
+  if (process.env.VERCEL) return path.join(tmpdir(), 'tomaris-cinema.db')
+  return DEFAULT_PATH
+}
 
 const SCHEMA = `
 create table if not exists films (
@@ -83,7 +97,7 @@ create table if not exists settings (
 );
 `
 
-export function openDb(file = process.env.DATABASE_PATH || DEFAULT_PATH) {
+export function openDb(file = process.env.DATABASE_PATH || defaultDbPath()) {
   if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true })
   const db = new DatabaseSync(file)
   db.exec('pragma journal_mode = wal')

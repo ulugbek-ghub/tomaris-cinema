@@ -127,6 +127,27 @@ scripts/dev.mjs  Runs API + Vite together
 public/posters/  Official film posters served at /posters/*.jpg
 ```
 
+## Deploying (Vercel demo)
+
+The public demo runs on Vercel at **https://tomaris-cinema.vercel.app** and is
+connected to the GitHub repo, so a push to `main` redeploys it.
+
+- `vercel.json` — build (`npm run build`), serves `dist/`, rewrites `/api/*` to
+  the single serverless function and falls back to `index.html` for the SPA.
+- `api/index.mjs` — Vercel entry point; hands every API request to the same
+  Express app (`createApp()` in `server/index.mjs`) the local server uses.
+- On Vercel the SQLite file lives in `/tmp` (`defaultDbPath()` in
+  `server/db.mjs`), the only writable directory. **Demo only:** bookings,
+  sessions and admin edits reset whenever the serverless instance recycles.
+  For persistent data, move the database to a hosted store (e.g. Turso or
+  Postgres) — the local server (`npm start`) keeps using `server/data/cinema.db`.
+- Production environment variables set in the Vercel project:
+  `ADMIN_PASSWORD` (secret — demo value kept locally in the git-ignored
+  `.vercel-demo-admin.txt`) and `COOKIE_SECURE=1` (admin cookie over HTTPS).
+- Payments on the demo are the **sandbox** provider (`PAYMENT_PROVIDER` unset):
+  no money moves, the checkout shows the clearly labelled test payment screen.
+- Node version: Vercel's default (26.x), which has the built-in `node:sqlite`.
+
 ## Film posters
 
 Each film carries an optional `posterUrl` (stored in the `films.poster_url`

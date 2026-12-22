@@ -9,3 +9,8 @@ server/data/
 .env
 .env.local
 .env.*.local
+.vercel
+.env*
+
+# Local note with the demo deployment's admin password.
+.vercel-demo-admin.txt
