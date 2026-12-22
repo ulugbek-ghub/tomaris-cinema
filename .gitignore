@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+
+# Runtime data — the SQLite database is created and seeded on first start.
+server/data/
+
+# Secrets — copy .env.example to .env. Never commit these.
+.env
+.env.local
+.env.*.local

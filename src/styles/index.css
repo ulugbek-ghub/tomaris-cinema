@@ -1,0 +1,411 @@
+@import 'tailwindcss';
+
+@import 'sonner/dist/styles.css';
+
+/* ==========================================================================
+   To'maris Cinema — design tokens
+   Palette idea: the projector beam. A warm amber spill cutting through cold
+   slate darkness. Everything else is frosted glass over the dark hall.
+   ========================================================================== */
+
+@theme {
+  /* --- Surfaces: deep hall, cold slate --- */
+  --color-abyss: oklch(11% 0.012 264);
+  --color-hall: oklch(15.5% 0.014 264);
+  --color-hall-raised: oklch(20% 0.015 264);
+  --color-hall-inset: oklch(24% 0.016 264);
+
+  /* --- Beam: warm projector light, the single accent --- */
+  --color-beam-100: oklch(93% 0.07 85);
+  --color-beam-200: oklch(89.5% 0.1 83);
+  --color-beam-300: oklch(86% 0.13 82);
+  --color-beam-500: oklch(79% 0.155 72);
+  --color-beam-600: oklch(68% 0.165 58);
+  --color-beam-700: oklch(55% 0.145 48);
+
+  /* --- Ink (text) --- */
+  --color-ink: oklch(97% 0.006 85);
+  --color-ink-muted: oklch(76% 0.012 264);
+  /* 58% measured 4.45:1 on the card surface — just under the 4.5 needed for the
+     10px session-legend line. Raised to clear it with a margin rather than
+     leaving the smallest text in the product on the wrong side of the line. */
+  --color-ink-faint: oklch(62% 0.014 264);
+
+  /* --- Semantic --- */
+  --color-surface: var(--color-hall);
+  --color-surface-raised: var(--color-hall-raised);
+  --color-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-ink-muted);
+  --color-border: oklch(100% 0 0 / 0.1);
+  --color-ring: var(--color-beam-500);
+  --color-destructive: oklch(63% 0.21 25);
+  --color-success: oklch(74% 0.16 155);
+  --color-warning: oklch(80% 0.15 85);
+
+  /* --- Type --- */
+  --font-display: 'Unbounded', 'Georgia', serif;
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+
+  /* --- Radius --- */
+  --radius-glass: 1.5rem;
+  --radius-card: 1.25rem;
+
+  /* --- Easing: strong, custom, never browser defaults --- */
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-soft: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* --- Ambient projector beam ---
+     One drift, not three. The flicker keyframes and the second drifting layer
+     were removed: both ran forever to no visible effect. */
+  --animate-beam-drift: beam-drift 28s ease-in-out infinite;
+
+  @keyframes beam-drift {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0.55;
+    }
+    50% {
+      transform: translate3d(2%, -1.5%, 0) scale(1.06);
+      opacity: 0.75;
+    }
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-abyss);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01', 'cv01';
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
+  }
+
+  /* Visible, on-brand focus ring everywhere. Never remove it. */
+  :focus-visible {
+    outline: 2px solid var(--color-beam-500);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: var(--color-beam-500);
+    color: var(--color-abyss);
+  }
+
+  /* Prices and times must never reflow as digits change. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+}
+
+/* ==========================================================================
+   Glass — four ingredients: frost, translucency, lit edge, depth.
+   Kept deliberately few: every glass panel re-blurs its backdrop.
+   ========================================================================== */
+
+@utility glass {
+  position: relative;
+  background: oklch(100% 0 0 / 0.045);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid oklch(100% 0 0 / 0.1);
+  box-shadow:
+    0 16px 48px -12px oklch(0% 0 0 / 0.55),
+    inset 0 1px 0 oklch(100% 0 0 / 0.14),
+    inset 0 -1px 0 oklch(0% 0 0 / 0.25);
+}
+
+/* Lit top-left -> dim bottom-right edge, via a masked 1px ring. */
+@utility glass-edge {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      145deg,
+      oklch(100% 0 0 / 0.38) 0%,
+      oklch(100% 0 0 / 0.06) 42%,
+      oklch(0% 0 0 / 0.22) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+/* Anti-banding grain for heavy blur over dark gradients. */
+@utility glass-grain {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0.05;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Fallback where backdrop-filter is unsupported: opaque enough to read. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: oklch(22% 0.015 264 / 0.94);
+  }
+}
+
+/* ==========================================================================
+   Motion primitives
+   ========================================================================== */
+
+/* Hover lift: transform only, so it never reflows. */
+@utility lift {
+  transition:
+    transform 220ms var(--ease-out-expo),
+    box-shadow 220ms var(--ease-out-expo),
+    background-color 220ms var(--ease-out-expo),
+    border-color 220ms var(--ease-out-expo);
+}
+
+/* Instant, unambiguous press feedback on anything tappable. */
+@utility pressable {
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lift:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+  .lift:hover.lift-pressable:active {
+    transform: translate3d(0, -1px, 0) scale(0.98);
+  }
+}
+
+/* ==========================================================================
+   Reduced motion — tiered, not a kill switch.
+   Tier 1 (removed): beam drift, seat pop, large travel.
+   Tier 2 (softened): staggers become short fades.
+   Tier 3 (kept): opacity fades, focus rings, colour changes.
+   0.01ms, not 0s, so transitionend/animationend still fire.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .lift:hover {
+    transform: none;
+  }
+  .lift:active,
+  .lift-pressable:active {
+    transform: none;
+  }
+}
+
+/* Reduced transparency: glass becomes a solid surface, grain is dropped. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: oklch(20% 0.015 264);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-grain::after {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Native view transitions (React <ViewTransition> + addTransitionType)
+   ========================================================================== */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms;
+  }
+}
+
+/* The poster that lifts out of the grid into the seat-map header. */
+::view-transition-group(poster-flight) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-in-out-soft);
+  z-index: 10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(poster-flight) {
+    animation-duration: 0.01ms;
+  }
+}
+
+/* ============================================================================
+   Scrollbar — thin, cold, unobtrusive
+   ========================================================================== */
+
+@supports (scrollbar-width: thin) {
+  .scroll-slim {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(100% 0 0 / 0.16) transparent;
+  }
+}
+/* ==========================================================================
+   Bottom sheet / dialog motion.
+   Enter 320ms ease-out, exit 180ms ease-in — asymmetric, because arriving can
+   be graceful while leaving must be prompt.
+   `allow-discrete` lets `display` and `overlay` participate, so the exit
+   animation runs to completion before the element is removed.
+   ========================================================================== */
+
+.sheet-root[open] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* The surface fills the sheet's width on phones; on `sm` up the dialog is
+   width-constrained by its own `max-w-*`, so this changes nothing there. */
+.sheet-root[open] > .sheet-surface {
+  width: 100%;
+}
+
+.sheet-root {
+  transition:
+    opacity 180ms cubic-bezier(0.4, 0, 1, 1),
+    overlay 180ms cubic-bezier(0.4, 0, 1, 1),
+    display 180ms cubic-bezier(0.4, 0, 1, 1) allow-discrete;
+}
+
+.sheet-root[open] {
+  transition:
+    opacity 320ms var(--ease-out-expo),
+    overlay 320ms var(--ease-out-expo),
+    display 320ms var(--ease-out-expo) allow-discrete;
+}
+
+.sheet-surface {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition:
+    transform 180ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 180ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.sheet-root[open] .sheet-surface {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition:
+    transform 320ms var(--ease-out-expo),
+    opacity 320ms var(--ease-out-expo);
+}
+
+/* Closed state — also the `@starting-style`, so the first frame of the
+   opening animation starts from here. */
+.sheet-root:not([open]) .sheet-surface {
+  transform: translate3d(0, 100%, 0);
+  opacity: 0.4;
+}
+
+@starting-style {
+  .sheet-root[open] {
+    opacity: 0;
+  }
+  .sheet-root[open] .sheet-surface {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0.4;
+  }
+}
+
+/* `dialog::backdrop` carries its own timing — it must not inherit the
+   transform-based surface treatment. */
+.sheet-root::backdrop {
+  background: oklch(0% 0 0 / 0.6);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  transition:
+    background-color 220ms var(--ease-out-expo),
+    opacity 220ms var(--ease-out-expo),
+    overlay 220ms var(--ease-out-expo),
+    display 220ms var(--ease-out-expo) allow-discrete;
+}
+
+@starting-style {
+  .sheet-root::backdrop {
+    background: oklch(0% 0 0 / 0);
+  }
+}
+
+/* Tier 2 under reduced motion: no travel, keep a short cross-fade so the
+   sheet never teleports. */
+@media (prefers-reduced-motion: reduce) {
+  .sheet-root,
+  .sheet-root[open],
+  .sheet-surface,
+  .sheet-root[open] .sheet-surface {
+    transition:
+      opacity 150ms var(--ease-out-expo),
+      overlay 150ms var(--ease-out-expo),
+      display 150ms var(--ease-out-expo) allow-discrete;
+  }
+  .sheet-root:not([open]) .sheet-surface,
+  .sheet-root[open] .sheet-surface {
+    transform: none;
+  }
+  .sheet-root::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ==========================================================================
+   Scroll snap for the horizontal rails — no JS, no jank.
+   ========================================================================== */
+
+.rail-snap {
+  scroll-snap-type: x mandatory;
+}
+
+.rail-snap > * {
+  scroll-snap-align: center;
+}
